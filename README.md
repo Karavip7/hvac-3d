@@ -59,7 +59,7 @@ npx skills add Karavip7/hvac-3d -g
 
 ### Чат-приложения (Claude, ChatGPT)
 
-Скачать `hvac-3d.zip` со страницы [Releases](https://github.com/Karavip7/hvac-3d/releases/latest) и загрузить в настройках навыков (Skills). В чатах без доступа к коду и файлам навык работать не будет — нужен агент, который умеет запускать Node и Python.
+Скачать [`hvac-3d.zip`](https://github.com/Karavip7/hvac-3d/raw/main/dist/hvac-3d.zip) и загрузить в настройках навыков (Skills). В чатах без доступа к коду и файлам навык работать не будет — нужен агент, который умеет запускать Node и Python.
 
 ## Вызов
 
