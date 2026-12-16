@@ -66,7 +66,7 @@
 ## 7. Проверка
 - `node tools/hstats.mjs [layout] [equipment] rules,plan,loops,warnings` — быстрая проверка без браузера.
 - `node tools/build.mjs` → `dist/index.html`; `node tools/build_alt.mjs` → `dist/alt.html` (собирается из `test/layout_alt.js` и `test/equipment_alt.js`).
-- Рендер: `/tmp/real/run.py`, в нём `window.__dbg.heating.stats.rules`.
+- Рендер: `$SK/scripts/run.py`, в нём `window.__dbg.heating.stats.rules`.
 
 ## 8. Типичные ошибки (из реальных проектов) и как их не допустить
 | Симптом | Причина | Исправление |
