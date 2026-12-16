@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Проект инженерных систем (3D-модель)</title>
+<meta name="claude:search" content="Interactive 3D model of a house with its heating, cooling and hot-water systems: underfloor heating loops, radiators, fan coils, boiler room and heat pump, generated from a floor plan. You orbit, switch plan, section and x-ray views, walk through rooms in first person and tap equipment for specs. BIM-style interface like Revit with ribbon, project browser, properties panel and view cube.">
+
+<style>
+  :root {
+    --app: #d9dadc;
+    --panel: #f5f5f5;
+    --panel2: #ffffff;
+    --line: #c8c8c8;
+    --line2: #e3e3e3;
+    --text: #1f1f1f;
+    --muted: #666b70;
+    --accent: #0696d7;
+    --accent-bg: #d9eef8;
+    --title: #2b2f36;
+    --sb: env(safe-area-inset-bottom, 0px);
+    --st: env(safe-area-inset-top, 0px);
+    --sl: env(safe-area-inset-left, 0px);
+    --sr: env(safe-area-inset-right, 0px);
+    --vl: 0px; --vt: 120px; --vb: 56px;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; min-width: 0; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--app); color: var(--text);
+    font: 12px/1.35 "Segoe UI", Arial, system-ui, -apple-system, "Helvetica Neue", sans-serif; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+  svg { display: block; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /* ---------- видовое окно ---------- */
+  #c { position: fixed; left: var(--vl); top: var(--vt); display: block; touch-action: none; outline: none; background: #fff; }
+  #labels { position: fixed; left: var(--vl); top: var(--vt); right: 0; bottom: var(--vb); pointer-events: none; z-index: 2; overflow: hidden; }
+
+  /* ---------- строка заголовка ---------- */
+  #titlebar { position: fixed; z-index: 10; left: 0; right: 0; top: 0; height: calc(30px + var(--st)); padding: var(--st) calc(8px + var(--sr)) 0 calc(6px + var(--sl));
+    background: var(--title); color: #e8eaed; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  #titlebar .app-ico { width: 20px; height: 20px; flex: none; color: #fff; background: #4a5260; border-radius: 3px; display: grid; place-items: center; }
+  #titlebar .app-ico svg { width: 14px; height: 14px; }
+  #docTitle { overflow: hidden; text-overflow: ellipsis; font-size: 12px; flex: 1; text-align: center; }
+  #docTitle b { font-weight: 600; color: #fff; }
+  #docTitle .fn-s { display: none; }
+  @media (max-width: 560px) { #docTitle .fn-l { display: none; } #docTitle .fn-s { display: inline; } }
+  .tb-ico { width: 30px; height: 26px; display: grid; place-items: center; color: #e8eaed; border-radius: 3px; flex: none; }
+  .tb-ico:hover { background: #3d434d; }
+  .tb-ico svg { width: 17px; height: 17px; }
+  #btnBrowser { display: none; }
+
+  /* ---------- лента ---------- */
+  #ribbon { position: fixed; z-index: 9; left: 0; right: 0; top: calc(30px + var(--st)); background: var(--panel); border-bottom: 1px solid var(--line); }
+  #rtabs { display: flex; align-items: flex-end; gap: 1px; height: 26px; padding: 0 calc(6px + var(--sr)) 0 calc(6px + var(--sl)); background: #e9e9ea; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  #rtabs::-webkit-scrollbar { display: none; }
+  .rtab { flex: none; height: 24px; padding: 0 12px; border: 1px solid transparent; border-bottom: 0; color: #333; white-space: nowrap; font-size: 12px; }
+  .rtab.file { background: var(--accent); color: #fff; border-color: var(--accent); margin-right: 4px; font-weight: 600; }
+  .rtab.on { background: var(--panel); border-color: var(--line); position: relative; top: 1px; height: 25px; font-weight: 600; }
+  .rtab:hover:not(.on):not(.file) { background: #f3f3f3; }
+  #btnRibbon { margin-left: auto; flex: none; width: 28px; height: 24px; display: grid; place-items: center; color: #444; }
+  #btnRibbon svg { width: 14px; height: 14px; transition: transform .2s; }
+  body.ribbon-min #btnRibbon svg { transform: rotate(180deg); }
+  #rpanels { padding: 3px calc(6px + var(--sr)) 0 calc(6px + var(--sl)); }
+  body.ribbon-min #rpanels { display: none; }
+  .rpanel { display: none; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .rpanel::-webkit-scrollbar { display: none; }
+  .rpanel.on { display: flex; }
+  .rgroup { flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); padding: 0 4px; }
+  .rg-btns { display: flex; gap: 1px; flex: 1; }
+  .rg-title { text-align: center; font-size: 11px; color: var(--muted); padding: 2px 4px 3px; border-top: 1px solid var(--line2); white-space: nowrap; }
+  .rb { flex: none; width: 62px; min-height: 64px; padding: 4px 2px 3px; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 1px solid transparent; border-radius: 2px; color: #2a2a2a; }
+  .rb svg { width: 28px; height: 28px; flex: none; }
+  .rb span { font-size: 11px; line-height: 1.15; text-align: center; white-space: normal; word-break: normal; overflow-wrap: anywhere; hyphens: manual; }
+  .rb:hover { background: #e6f3fa; border-color: #b9dcee; }
+  .rb.on { background: var(--accent-bg); border-color: #7cc2e5; }
+  .rb.tog:not(.on) svg { opacity: 0.42; }
+  .rb.tog:not(.on) span { color: #8a8f94; }
+
+  /* ---------- док-панели: диспетчер проекта и свойства ---------- */
+  #side { position: fixed; z-index: 8; left: 0; top: var(--vt-side, 140px); bottom: var(--vb-side, 22px); width: calc(280px + var(--sl)); padding-left: var(--sl);
+    background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .dock { display: flex; flex-direction: column; min-height: 0; }
+  #browser { flex: 1 1 55%; border-bottom: 4px solid #e2e2e2; }
+  #props { flex: 1 1 45%; }
+  .dock-h { flex: none; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 8px; background: #e6e6e7; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .dock-h span { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .dock-x { width: 26px; height: 22px; display: grid; place-items: center; color: #555; font-size: 16px; line-height: 1; flex: none; }
+  .dock-x:hover { background: #d6d6d6; }
+  .dock-b { flex: 1; overflow: auto; background: var(--panel2); }
+  #sideClose { display: none; }
+
+  .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+  .tree ul { padding-left: 14px; }
+  .tree li > .tn { display: flex; align-items: center; gap: 4px; width: 100%; padding: 2px 6px 2px 4px; min-height: 22px; white-space: nowrap; text-align: left; font-size: 12px; }
+  .tree .tw { width: 12px; height: 12px; flex: none; display: grid; place-items: center; color: #555; }
+  .tree .tw svg { width: 9px; height: 9px; transition: transform .15s; }
+  .tree li.closed > .tn .tw svg { transform: rotate(-90deg); }
+  .tree li.closed > ul { display: none; }
+  .tree .ti { width: 15px; height: 15px; flex: none; color: #59606a; }
+  .tree .tn:hover { background: #e6f3fa; }
+  .tree .tn.cur { font-weight: 700; }
+  .tree .tn.sel { background: var(--accent); color: #fff; }
+  .tree .tn.sel .ti, .tree .tn.sel .tw { color: #fff; }
+
+  .p-type { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--line2); background: #fafafa; }
+  .p-type .pi { width: 34px; height: 34px; flex: none; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; color: #59606a; }
+  .p-type .pi svg { width: 22px; height: 22px; }
+  .p-type b { display: block; font-size: 12px; }
+  .p-type small { color: var(--muted); font-size: 11px; }
+  .p-sel { margin: 6px 8px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--line); background: #fff; padding: 3px 6px; font-size: 11.5px; color: #333; }
+  table.pt { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.pt th { text-align: left; font-weight: 700; background: #e9e9ea; padding: 3px 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  table.pt td { padding: 3px 6px; border-bottom: 1px solid var(--line2); vertical-align: top; }
+  table.pt td:first-child { color: #333; width: 48%; border-right: 1px solid var(--line2); }
+  table.pt td:last-child { color: #111; }
+  table.pt a { color: var(--accent); }
+  .p-apply { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-top: 1px solid var(--line); background: #fafafa; position: sticky; bottom: 0; }
+  .p-apply a { color: var(--accent); font-size: 11.5px; }
+  .p-apply button { border: 1px solid var(--line); background: #fff; padding: 3px 12px; color: #999; }
+
+  /* ---------- вкладка вида, навигация, видовой куб ---------- */
+  #viewtabs { position: fixed; z-index: 7; left: var(--vl); right: 0; top: calc(var(--vt) - 24px); height: 24px; background: #e9e9ea; border-bottom: 1px solid var(--line); display: flex; align-items: flex-end; padding-left: 4px; }
+  .vtab { height: 23px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px 0 9px; background: #fff; border: 1px solid var(--line); border-bottom: 0; position: relative; top: 1px; font-size: 12px; white-space: nowrap; }
+  .vtab svg { width: 13px; height: 13px; color: #59606a; }
+  .vtab i { font-style: normal; color: #888; margin-left: 6px; font-size: 13px; }
+  #vcHost { position: fixed; z-index: 4; right: calc(10px + var(--sr)); top: calc(var(--vt) + 6px); width: 96px; height: 96px; }
+  #navbar { position: fixed; z-index: 4; right: calc(43px + var(--sr)); top: calc(var(--vt) + 110px); display: flex; flex-direction: column; background: rgba(250,250,250,0.92); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  #navbar button { width: 30px; height: 30px; display: grid; place-items: center; color: #444; border-bottom: 1px solid var(--line2); }
+  #navbar button:last-child { border-bottom: 0; }
+  #navbar button:hover { background: #e6f3fa; }
+  #navbar button.on { background: var(--accent-bg); color: #0a6e9d; }
+  #navbar svg { width: 18px; height: 18px; }
+  /* ---------- режим «Узел крупным планом» ---------- */
+  #btnBack { display: none; position: fixed; z-index: 8; left: calc(var(--vl) + 140px); top: calc(var(--vt) - 22px); height: 20px; padding: 0 9px; gap: 5px; align-items: center; background: #0696d7; color: #fff; border: 1px solid #0581ba; font-size: 12px; font-weight: 600; white-space: nowrap; max-width: calc(100vw - var(--vl) - 160px); overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 899px) { #btnBack { left: calc(var(--vl) + 8px); top: calc(var(--vt) + 8px); height: 34px; padding: 0 12px; font-size: 13px; box-shadow: 0 1px 4px rgba(0,0,0,.25); max-width: calc(100vw - 110px); } }
+  #btnBack svg { width: 13px; height: 13px; flex: none; }
+  #btnBack .nt { font-weight: 400; opacity: .9; overflow: hidden; text-overflow: ellipsis; }
+  body.in-node #btnBack { display: inline-flex; }
+  body.in-node #vcHost { display: none; }
+  .node-leaders { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .node-leaders path { fill: none; stroke: #111; stroke-width: 1; }
+  .node-leaders circle { fill: #111; }
+  .rl-node { font: 11px/1.25 Arial, Helvetica, sans-serif; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  @media (max-width: 599px) { .rl-node { font-size: 10px; max-width: 44vw; white-space: normal; } #btnBack .nt { display: none; } }
+  body[data-mode="plan1"] #vcHost, body[data-mode="plan2"] #vcHost, body[data-mode="section"] #vcHost, body.walking #vcHost { display: none; }
+  body[data-mode="plan1"] #navbar, body[data-mode="plan2"] #navbar, body[data-mode="section"] #navbar { top: calc(var(--vt) + 10px); }
+  body.walking #navbar { display: none; }
+
+  /* ---------- панель управления видом ---------- */
+  #vcb { position: fixed; z-index: 7; left: var(--vl); right: 0; bottom: calc(var(--vb) - 26px); height: 26px; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 1px; padding: 0 calc(6px + var(--sr)) 0 6px; overflow-x: auto; scrollbar-width: none; }
+  #vcb::-webkit-scrollbar { display: none; }
+  .vb { flex: none; height: 22px; min-width: 24px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border: 1px solid transparent; color: #333; font-size: 11.5px; white-space: nowrap; }
+  .vb svg { width: 16px; height: 16px; }
+  .vb:hover { background: #e6f3fa; border-color: #b9dcee; }
+  .vb.on { background: var(--accent-bg); border-color: #7cc2e5; }
+  .vb.scale { padding: 0 8px; font-variant-numeric: tabular-nums; }
+  .vsep { width: 1px; height: 16px; background: var(--line); margin: 0 3px; flex: none; }
+  #vsMenu { position: fixed; z-index: 12; left: calc(var(--vl) + 70px); bottom: calc(var(--vb) + 2px); background: #fff; border: 1px solid #a9a9a9; box-shadow: 0 3px 10px rgba(0,0,0,.18); padding: 2px 0; display: none; min-width: 210px; }
+  #vsMenu.open { display: block; }
+  #vsMenu button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px 6px 8px; text-align: left; font-size: 12px; white-space: nowrap; }
+  #vsMenu button:hover { background: #e6f3fa; }
+  #vsMenu button svg { width: 18px; height: 18px; color: #444; }
+  #vsMenu button .ck { width: 12px; flex: none; color: var(--accent); font-weight: 700; }
+  #vsMenu .mh { padding: 4px 10px 3px; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line2); margin-bottom: 2px; }
+
+  /* ---------- строка состояния ---------- */
+  #status { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; height: calc(22px + var(--sb)); padding: 0 calc(8px + var(--sr)) var(--sb) calc(8px + var(--sl)); background: #f0f0f0; border-top: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px; font-size: 11px; color: #333; white-space: nowrap; }
+  #stLeft { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  #stRight { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- легенда ---------- */
+  #legend { position: fixed; z-index: 4; left: calc(var(--vl) + 8px + var(--sl-v, 0px)); bottom: calc(var(--vb) + 8px); background: #fff; border: 1px solid #555; box-shadow: 1px 1px 0 rgba(0,0,0,.08); font-size: 11px; font-family: Arial, "Segoe UI", sans-serif; }
+  #legend .lh { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 3px 6px; border-bottom: 1px solid #555; font-weight: 700; background: #fafafa; }
+  #legend .lh svg { width: 10px; height: 10px; transition: transform .15s; }
+  #legend.min .lh { border-bottom: 0; }
+  #legend.min .lh svg { transform: rotate(180deg); }
+  #legend .lb { display: grid; gap: 3px; padding: 5px 7px 6px; }
+  #legend.min .lb { display: none; }
+  #legend span { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  #legend i { width: 22px; height: 3px; display: inline-block; flex: none; }
+
+  /* ---------- подписи-аннотации (как в чертеже) ---------- */
+  /* подписи: прозрачный фон, светлый ореол для читаемости, выноска-линия с точкой к объекту */
+  .rl { position: absolute; left: 0; top: 0; transform: translate(-9999px, -9999px); background: transparent; color: #14171c; padding: 0 2px 20px; border: 0; border-radius: 0;
+    font: 600 11px/1.25 Arial, Helvetica, sans-serif; white-space: nowrap; will-change: transform, opacity; font-variant-numeric: tabular-nums; transition: opacity .25s;
+    text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 4px rgba(255,255,255,.95), 0 0 6px rgba(255,255,255,.8); }
+  .rl::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 1px; height: 16px; background: rgba(20,23,28,.75); }
+  .rl::before { content: ''; position: absolute; left: calc(50% - 3px); bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: #14171c; box-shadow: 0 0 0 1.5px #fff; }
+  .rl b { font-weight: 700; }
+  .rl span { color: #222; }
+  .rl-tagRooms { text-align: center; }
+  .rl-tagRooms span { display: block; font-size: 10.5px; }
+  .rl-dims { background: transparent; border: 0; color: #000; padding: 0 2px; }
+  .rl-dims::before, .rl-dims::after, .rl-node::before, .rl-node::after { display: none; }
+  @media (max-width: 899px) { .rl { font-size: 10px; } .rl-tagRooms span { font-size: 9.5px; } }
+
+  /* ---------- карточка-«Свойства» на телефоне ---------- */
+  #sheet { position: fixed; z-index: 11; left: calc(4px + var(--sl)); right: calc(4px + var(--sr)); bottom: calc(22px + var(--sb)); max-height: 58vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid #a9a9a9;
+    box-shadow: 0 4px 16px rgba(0,0,0,.2); transform: translateY(130%); transition: transform .22s ease; }
+  #sheet.open { transform: none; }
+  #sheet .dock-b { overflow: auto; }
+  @media (min-width: 900px) { #sheet { display: none; } }
+
+  /* ---------- ведомость ---------- */
+  #spec { position: fixed; z-index: 12; top: calc(30px + var(--st)); bottom: calc(22px + var(--sb)); right: var(--sr); width: min(660px, 100%); display: flex; flex-direction: column; background: #fff; border-left: 1px solid #a9a9a9;
+    box-shadow: -4px 0 16px rgba(0,0,0,.15); transform: translateX(105%); transition: transform .22s ease; }
+  #spec.open { transform: none; }
+  #specBody { flex: 1; overflow: auto; padding: 12px 12px 16px; font-size: 12.5px; }
+  #spec h2 { margin: 0 0 10px; font-size: 15px; }
+  #spec h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 700; border-bottom: 2px solid #000; padding-bottom: 3px; }
+  .tw { overflow-x: auto; }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 12px; font-family: Arial, "Segoe UI", sans-serif; }
+  table.grid th { text-align: left; font-weight: 700; background: #f0f0f0; border: 1px solid #8f8f8f; padding: 4px 5px; white-space: nowrap; }
+  table.grid td { border: 1px solid #b5b5b5; padding: 4px 5px; vertical-align: top; }
+  table.grid td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.grid tr.tot td { font-weight: 700; background: #f7f7f7; }
+  table.grid.eq tbody tr { cursor: pointer; }
+  table.grid.eq tbody tr:hover td { background: var(--accent-bg); }
+  .ok { color: #2b7a3b; font-weight: 600; }
+  .mut { color: var(--muted); }
+  table.kv { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.kv td { padding: 4px 0; border-bottom: 1px solid var(--line2); }
+  table.kv td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .legend2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; font-size: 12px; }
+  .legend2 span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend2 i { width: 24px; height: 3px; display: inline-block; flex: none; }
+  @media (max-width: 600px) { .legend2 { grid-template-columns: 1fr; } }
+  .disclaimer { color: var(--muted); font-size: 11.5px; margin-top: 16px; }
+
+  /* ---------- загрузка / ошибки / подсказки ---------- */
+  #loader { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #e9e9ea; transition: opacity .4s; }
+  #loader.hide { opacity: 0; pointer-events: none; }
+  .ld-box { width: min(340px, 84vw); background: #fff; border: 1px solid #a9a9a9; box-shadow: 0 4px 18px rgba(0,0,0,.15); }
+  .ld-box .ld-h { background: var(--title); color: #fff; padding: 7px 10px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  .ld-box .ld-h .app-ico { width: 18px; height: 18px; background: #4a5260; border-radius: 3px; display: grid; place-items: center; }
+  .ld-box .ld-h .app-ico svg { width: 12px; height: 12px; }
+  .ld-b { padding: 14px 14px 16px; }
+  .ld-b h2 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+  .ld-b p { margin: 0 0 12px; color: var(--muted); font-size: 12px; min-height: 1.3em; }
+  .bar { height: 14px; background: #f0f0f0; border: 1px solid #b5b5b5; overflow: hidden; }
+  #loaderBar { height: 100%; width: 3%; background: repeating-linear-gradient(90deg, #06b025 0 9px, #f0f0f0 9px 11px); transition: width .3s; }
+  #err { position: fixed; z-index: 40; left: 10px; right: 10px; top: calc(70px + var(--st)); display: none; padding: 8px 10px; background: #c92a2a; color: #fff; font-size: 12px; max-height: 40vh; overflow: auto; }
+  #hint { position: fixed; z-index: 5; left: calc(var(--vl) + (100vw - var(--vl)) / 2); top: calc(var(--vt) + (100vh - var(--vt) - var(--vb)) / 2); transform: translate(-50%, -50%);
+    padding: 7px 11px; font-size: 12px; pointer-events: none; transition: opacity .6s; text-align: center; background: #ffffe1; border: 1px solid #767676; box-shadow: 2px 2px 3px rgba(0,0,0,.15); }
+  #hint.hide { opacity: 0; }
+  #toast { position: fixed; z-index: 13; left: calc(var(--vl) + (100vw - var(--vl)) / 2); top: calc(var(--vt) + 10px); transform: translateX(-50%); padding: 5px 10px; font-size: 12px; opacity: 0; transition: opacity .3s; pointer-events: none;
+    background: #ffffe1; border: 1px solid #767676; box-shadow: 2px 2px 3px rgba(0,0,0,.15); white-space: nowrap; }
+  #toast.show { opacity: 1; }
+
+  /* ---------- обход (прогулка) ---------- */
+  .walk-only { display: none !important; }
+  body.walking .walk-only { display: flex !important; }
+  #walkbar { position: fixed; z-index: 6; left: calc(var(--vl) + 6px); right: calc(6px + var(--sr)); bottom: calc(var(--vb) + 6px); gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+  #walkbar::-webkit-scrollbar { display: none; }
+  #walkbar > * { flex: none; }
+  .rbtn { padding: 5px 9px; background: #fff; border: 1px solid #8f8f8f; white-space: nowrap; font-size: 12px; }
+  .rbtn small { color: var(--muted); margin-left: 4px; font-size: 10.5px; }
+  .rbtn.on { border-color: var(--accent); background: var(--accent-bg); color: #0a6e9d; }
+  body.walking #legend { display: none; }
+  #joy { position: fixed; z-index: 6; left: calc(var(--vl) + 18px); bottom: calc(var(--vb) + 52px); width: 124px; height: 124px; border-radius: 50%; display: none; touch-action: none;
+    background: rgba(255,255,255,0.55); border: 2px solid rgba(60,60,60,0.45); }
+  #joy .knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.25); will-change: transform; }
+  body.walking.touch #joy { display: block; }
+  #where { position: fixed; z-index: 5; left: calc(var(--vl) + (100vw - var(--vl)) / 2); transform: translateX(-50%); top: calc(var(--vt) + 8px); padding: 4px 10px; font-size: 12px; font-weight: 600;
+    display: none; white-space: nowrap; pointer-events: none; background: #fff; border: 1px solid #555; }
+  #where small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+  body.walking #where { display: block; }
+
+  #scrim { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.28); display: none; }
+
+  /* ---------- телефон ---------- */
+  @media (max-width: 899px) {
+    #titlebar { height: calc(36px + var(--st)); }
+    #btnBrowser { display: grid; }
+    #docTitle { text-align: left; font-size: 12px; }
+    #ribbon { top: calc(36px + var(--st)); }
+    #rtabs { height: 30px; }
+    .rtab { height: 28px; padding: 0 11px; font-size: 12.5px; }
+    .rtab.on { height: 29px; }
+    .rtab.file { display: none; }
+    #rpanels { padding-top: 2px; }
+    .rgroup { padding: 0 2px; }
+    .rb { width: 60px; min-height: 58px; padding: 3px 1px 2px; }
+    .rb svg { width: 24px; height: 24px; }
+    .rb span { font-size: 10.5px; }
+    .rg-title { font-size: 10px; padding: 1px 2px 2px; }
+    #side { top: 0; bottom: 0; width: min(320px, 86vw); z-index: 12; transform: translateX(-102%); transition: transform .22s ease; box-shadow: 4px 0 16px rgba(0,0,0,.2); padding-top: var(--st); padding-bottom: var(--sb); }
+    body.side-open #side { transform: none; }
+    body.side-open #scrim { display: block; }
+    #sideClose { display: grid; }
+    #viewtabs { display: none; }
+    #vcHost { width: 76px; height: 76px; right: calc(6px + var(--sr)); top: calc(var(--vt) + 6px); }
+    #navbar { right: calc(29px + var(--sr)); top: calc(var(--vt) + 88px); }
+    #navbar .dsk { display: none; }
+    #vcb { height: 32px; bottom: calc(var(--vb) - 32px); }
+    .vb { height: 28px; min-width: 30px; }
+    .vb svg { width: 18px; height: 18px; }
+    #stRight { display: none; }
+    #legend { font-size: 10.5px; }
+    #legend i { width: 16px; }
+    #where { top: calc(var(--vt) + 6px); }
+    #spec { top: calc(36px + var(--st)); }
+  }
+</style>
+<script>
+  window.__errs = [];
+  function __showErr(msg) {
+    var b = document.getElementById('err');
+    if (!b) { window.__errs.push(msg); return; }
+    b.style.display = 'block';
+    var d = document.createElement('div'); d.textContent = '⚠ ' + msg; b.appendChild(d);
+  }
+  window.addEventListener('error', function (e) { __showErr((e.error && e.error.message) || e.message || 'Ошибка'); });
+  setTimeout(function () {
+    if (!window.__appStarted) {
+      var t = document.getElementById('loaderText');
+      if (t) t.textContent = 'Не удалось загрузить 3D-движок с cdn.jsdelivr.net. Проверьте интернет и обновите страницу.';
+    }
+  }, 25000);
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="labels"></div>
+
+<header id="titlebar">
+  <button class="tb-ico" id="btnBrowser" aria-label="Диспетчер проекта и свойства"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <span class="app-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/></svg></span>
+  <div id="docTitle"><span class="fn-l" id="prjFileL">Проект.rvt — </span><span class="fn-s" id="prjFileS">Проект · </span><b id="viewTitle">3D-вид: {3D}</b></div>
+  <button class="tb-ico" id="btnSpecTop" aria-label="Ведомость" title="Ведомости / спецификации"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18"/><path d="M4 8h16M4 13h16M10 8v13"/></svg></button>
+</header>
+
+<div id="ribbon">
+  <div id="rtabs" role="tablist"></div>
+  <div id="rpanels"></div>
+</div>
+
+<aside id="side" aria-label="Диспетчер проекта и свойства">
+  <section id="browser" class="dock">
+    <div class="dock-h"><span id="prjDock">Диспетчер проекта</span><button class="dock-x" id="sideClose" aria-label="Закрыть">×</button></div>
+    <div class="dock-b"><ul class="tree" id="tree"></ul></div>
+  </section>
+  <section id="props" class="dock">
+    <div class="dock-h"><span>Свойства</span></div>
+    <div class="dock-b" id="propsBody"></div>
+  </section>
+</aside>
+<div id="scrim"></div>
+
+<div id="viewtabs"><span class="vtab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span id="vtabName">{3D}</span><i>×</i></span></div>
+
+<button id="btnBack" title="Вернуться к предыдущему виду (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6 4 12l6 6"/><path d="M4 12h16"/></svg>Назад<span class="nt">· <b id="nodeTitle"></b></span></button>
+<div id="vcHost"></div>
+<div id="navbar" aria-label="Панель навигации">
+  <button id="navFit" title="Показать всё (зумировать в границы)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8" y="8" width="8" height="8"/></svg></button>
+  <button id="navPan" class="dsk" title="Панорамирование"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+  <button id="navOrbit" class="dsk on" title="Орбита"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="12" rx="9" ry="4"/><path d="M12 3a4 9 0 0 1 0 18"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg></button>
+</div>
+
+<div id="legend" aria-label="Легенда систем">
+  <button class="lh" id="legendToggle">Легенда · Системы <svg viewBox="0 0 10 10"><path d="M1 3l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <div class="lb">
+    <span><i style="background:#e03131"></i>Т1 подача отопления</span>
+    <span><i style="background:#1c7ed6"></i>Т2 обратка отопления</span>
+    <span><i style="background:linear-gradient(90deg,#e03131,#1c7ed6)"></i>Контуры ТП</span>
+    <span><i style="background:#0ca678"></i>Х1 подача фанкойлов</span>
+    <span><i style="background:#087f5b"></i>Х2 обратка фанкойлов</span>
+    <span><i style="background:#ae3ec9"></i>Кн дренаж конденсата</span>
+    <span><i style="background:#f08c00"></i>Т3 ГВС</span>
+    <span><i style="background:#d9480f"></i>Т4 рециркуляция</span>
+    <span><i style="background:#22b8cf"></i>В1 холодная вода</span>
+  </div>
+</div>
+
+<div id="vcb" aria-label="Панель управления видом">
+  <button class="vb scale" id="vbScale" title="Масштаб вида">1 : 100</button>
+  <button class="vb" id="vbDetail" title="Уровень детализации: Средний"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18"/><path id="vbDetailPath" d="M3 12h18M12 3v18"/></svg></button>
+  <button class="vb" id="vbStyle" title="Визуальный стиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z" fill="#cfd8df"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/><path d="M12 12l8-4.5v9L12 21z" fill="#9fb1bf"/></svg></button>
+  <button class="vb on" id="vbShadow" title="Тени вкл/выкл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M9 1.8v1.4M9 12.8v1.4M2.8 8h1.4M13.8 8h1.4M4.6 3.6l1 1M12.4 11.4l1 1M4.6 12.4l1-1M12.4 4.6l1-1"/><path d="M8 21l6-6h7l-6 6z" fill="currentColor" stroke="none" opacity=".55"/></svg></button>
+  <button class="vb" id="vbCrop" title="Обрезать вид"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2v16h16M2 6h16v16"/></svg></button>
+  <button class="vb" id="vbCropShow" title="Показать область подрезки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2"/></svg></button>
+  <span class="vsep"></span>
+  <button class="vb" id="vbIsolate" title="Временно скрыть/изолировать: прозрачные стены"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="14" r="3.4"/><circle cx="17" cy="14" r="3.4"/><path d="M10.4 14h3.2M3.6 14 5 8h3M20.4 14 19 8h-3"/></svg></button>
+  <button class="vb" id="vbTags" title="Показать / скрыть все подписи"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg></button>
+</div>
+<div id="vsMenu" role="menu"></div>
+
+<div id="walkbar" class="walk-only"></div>
+<div id="where"></div>
+<div id="joy"><div class="knob"></div></div>
+<div id="hint">Вращение — один палец / ЛКМ · масштаб и сдвиг — два пальца / колесо<br>Нажмите на оборудование, чтобы открыть его свойства</div>
+<div id="toast"></div>
+
+<footer id="status"><span id="stLeft">Готово</span><span id="stRight">Рабочий набор: ОВ и ВК</span></footer>
+
+<section id="sheet" aria-live="polite">
+  <div class="dock-h"><span>Свойства</span><button class="dock-x" id="sheetClose" aria-label="Закрыть">×</button></div>
+  <div class="dock-b" id="sheetBody"></div>
+</section>
+
+<aside id="spec">
+  <div class="dock-h"><span>Ведомости / Спецификации</span><button class="dock-x" id="specClose" aria-label="Закрыть">×</button></div>
+  <div id="specBody"></div>
+</aside>
+
+<div id="err"></div>
+
+<div id="loader">
+  <div class="ld-box">
+    <div class="ld-h"><span class="app-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.8V20h13V9.8"/></svg></span>Открытие проекта</div>
+    <div class="ld-b">
+      <h2 id="prjSpecH">Проект</h2><p class="mut" id="prjSpecP" style="margin:-4px 0 8px;font-size:12px"></p>
+      <p id="loaderText">Загрузка 3D-движка…</p>
+      <div class="bar"><div id="loaderBar"></div></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+window.__appStarted = true;
+/*__BUNDLE__*/
+</script>
+</body>
+</html>

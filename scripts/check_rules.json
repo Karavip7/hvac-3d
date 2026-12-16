@@ -1,0 +1,2 @@
+[["eval", "JSON.stringify({rules: window.__dbg.heating.stats.rules, dangling: (window.__dbg.heating.stats.dangling||[]).length, totals: window.__dbg.heating.stats.totals, loops: window.__dbg.heating.stats.ufhLoops.length, warnings: (window.__dbg.heating.stats.warnings||[]).slice(0,10)})"],
+ ["shot", "/tmp/check_3d.png"]]

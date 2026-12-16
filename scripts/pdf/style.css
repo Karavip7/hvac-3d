@@ -1,0 +1,81 @@
+@page { size: 297mm 210mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { font-family: 'Fira Sans', 'DejaVu Sans', sans-serif; color: #14171c; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pg { width: 297mm; height: 210mm; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+.pg:last-child { page-break-after: auto; }
+.body { position: absolute; left: 13mm; right: 13mm; top: 11mm; bottom: 19mm; display: flex; flex-direction: column; }
+h1 { font-weight: 600; font-size: 28pt; line-height: 1.06; }
+h2 { font-weight: 600; font-size: 17pt; line-height: 1.12; margin-bottom: 2.5mm; }
+h3 { font-size: 11pt; font-weight: 600; margin: 1mm 0; }
+.kick { font-size: 8pt; font-weight: 600; color: #1c7ed6; text-transform: uppercase; letter-spacing: 1.2pt; margin-bottom: 1.5mm; }
+p { font-size: 9.6pt; line-height: 1.45; color: #2b3038; }
+p + p { margin-top: 2mm; }
+.cap { font-size: 7.8pt; color: #6b7280; margin-top: 1.5mm; line-height: 1.35; }
+.col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+ul.pts { list-style: none; margin-top: 2mm; }
+ul.pts li { font-size: 9.4pt; line-height: 1.42; padding: 1.5mm 0 1.5mm 5mm; border-top: 0.25mm solid #e3e6ea; position: relative; color: #2b3038; }
+ul.pts li::before { content: ''; position: absolute; left: 0; top: 3.1mm; width: 2mm; height: 2mm; background: #1c7ed6; }
+ul.pts li b { color: #14171c; font-weight: 600; }
+table { border-collapse: collapse; width: 100%; margin-top: 2.5mm; }
+table.sm { font-size: 8.4pt; }
+table.xs { font-size: 7.9pt; }
+th { text-align: left; font-weight: 600; font-size: 7.2pt; color: #6b7280; text-transform: uppercase; letter-spacing: .3pt; border-bottom: 0.45mm solid #14171c; padding: 1.2mm 1.6mm 1.2mm 0; }
+td { padding: 1.15mm 1.6mm 1.15mm 0; border-bottom: 0.2mm solid #e3e6ea; vertical-align: top; }
+.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.tot td { font-weight: 600; border-top: 0.45mm solid #14171c; border-bottom: 0; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; border-top: 0.5mm solid #14171c; margin-top: 2mm; }
+.stats div { padding: 2.4mm 3mm 2.2mm 0; border-bottom: 0.2mm solid #e3e6ea; }
+.stats b { display: block; font-size: 17pt; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.stats span { font-size: 8pt; color: #6b7280; line-height: 1.3; display: block; margin-top: 0.6mm; }
+.toc ol { margin: 1mm 0 0 5mm; font-size: 9.2pt; line-height: 1.7; color: #2b3038; }
+.g2e { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12mm; height: 100%; }
+.gp { display: grid; grid-template-columns: 150mm 1fr; gap: 9mm; height: 100%; }
+.gp2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 9mm; height: 100%; }
+.plan { position: relative; width: 150mm; height: 146mm; }
+.plan img, .plan svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.plan svg text { font-family: 'Fira Sans', sans-serif; }
+.rt { font-size: 20px; font-weight: 600; fill: #14171c; paint-order: stroke; stroke: #fff; stroke-width: 5px; }
+.rs { font-size: 15px; fill: #4b5260; paint-order: stroke; stroke: #fff; stroke-width: 5px; }
+.ct { font-size: 13px; font-weight: 600; fill: #fff; }
+.mt { font-size: 14px; font-weight: 600; fill: #fff; }
+.lg { display: flex; flex-wrap: wrap; gap: 1mm 4mm; font-size: 7.8pt; color: #2b3038; margin-top: 1.5mm; }
+.lg i { display: inline-block; width: 3mm; height: 3mm; border-radius: 1.5mm; vertical-align: -0.4mm; margin-right: 1.2mm; }
+.g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8mm; margin-top: 3mm; }
+.mode { font-weight: 600; font-size: 11pt; padding: 2.5mm 3mm; margin-bottom: 3mm; }
+.fb { border-left: 1.4mm solid #1c7ed6; background: #f6f7f9; padding: 2.4mm 3mm; }
+.fb b { display: block; font-size: 10pt; font-weight: 600; }
+.fb span { display: block; font-size: 8.4pt; color: #4b5260; line-height: 1.35; margin-top: 0.6mm; }
+.arr { text-align: center; color: #9aa3ae; font-size: 9pt; line-height: 1; margin: 1.2mm 0; }
+.schw { flex: 1; min-height: 0; border: 0.3mm solid #d5d9de; padding: 3mm; }
+.sch { width: 100%; height: 100%; }
+.sch .bx rect { fill: #fff; stroke: #14171c; stroke-width: 2; }
+.sch .bx rect.gr { fill: #495057; }
+.sch text { font-family: 'Fira Sans', sans-serif; font-size: 15px; text-anchor: middle; fill: #2b3038; }
+.sch text.b { font-weight: 600; font-size: 16px; fill: #14171c; }
+.sch text.s { font-size: 13px; fill: #6b7280; }
+.sch .lb text { text-anchor: start; font-size: 13px; }
+.sch .lb text.h { font-weight: 600; fill: #14171c; }
+.img { width: 100%; height: 100%; object-fit: cover; display: block; border: 0.3mm solid #d5d9de; min-height: 0; }
+.cell { display: flex; flex-direction: column; min-height: 0; }
+.cell .img { flex: 1; }
+.g3d { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; height: 100%; }
+.g3e { display: grid; grid-template-columns: 1.45fr 1fr; grid-template-rows: minmax(0,1fr) minmax(0,1fr); gap: 5mm; height: 100%; }
+.g3e .big { grid-row: span 2; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm 8mm; margin-top: 3mm; }
+.steps div { border-top: 0.5mm solid #14171c; padding-top: 2mm; }
+.steps b { font-size: 20pt; font-weight: 600; color: #1c7ed6; line-height: 1; }
+.qr { display: flex; gap: 4mm; align-items: center; margin-top: auto; }
+.qr img { width: 24mm; height: 24mm; }
+.stamp { position: absolute; left: 13mm; right: 13mm; bottom: 6.5mm; height: 9mm; border-top: 0.5mm solid #14171c; display: grid; grid-template-columns: 1fr 58mm 26mm 18mm; font-size: 7.6pt; color: #4b5260; }
+.stamp div { padding: 1.6mm 2mm 0 0; border-right: 0.2mm solid #c9ced4; }
+.stamp div:last-child { border-right: 0; text-align: right; padding-right: 0; }
+.stamp b { color: #14171c; font-weight: 600; }
+.cover .hero { position: absolute; left: 105mm; top: 0; right: 0; bottom: 0; }
+.cover .hero img { width: 100%; height: 100%; object-fit: cover; }
+.cover .side { position: absolute; left: 0; top: 0; width: 105mm; bottom: 0; background: #14171c; color: #fff; padding: 16mm 12mm; display: flex; flex-direction: column; }
+.cover .side .kick { color: #74c0fc; }
+.cover .side h1 { color: #fff; }
+.cover .side p { color: #c3c9d1; font-size: 10.5pt; margin-top: 5mm; }
+.cover .meta { margin-top: auto; font-size: 8.5pt; color: #9aa3ae; line-height: 1.7; border-top: 0.3mm solid #3a414b; padding-top: 4mm; }
+.cover .meta b { color: #fff; font-weight: 500; }
+.cover .logo { max-width: 40mm; max-height: 16mm; object-fit: contain; margin-bottom: 8mm; align-self: flex-start; background: #fff; padding: 1.5mm; }
